@@ -28,11 +28,13 @@ Details, raw observations and the evidence for each point: [docs/findings.md](do
 - A PS3 on CFW that exposes `/dev_flash2` over FTP with write access. Here that was webMAN MOD on Evilnat 4.93.
 - Python 3.8+ on a PC. The tool uses the standard library only.
 - A copy of your CFW PUP and webMAN MOD pkg on a USB stick, if you plan to do a Restore (procedure A).
+- [Apollo Save Tool](https://github.com/bucanero/apollo-ps3) (pkg on the same USB stick), if you want to keep your game saves. See [Saves after a reset](#saves-after-a-reset).
 
 ## Procedure A: back to `00000001` (needs Restore PS3 System)
 
 The last remaining user can't be deleted, so the only way back to `00000001` is a Restore. **The Restore formats the HDD.**
 
+0. Export every save you want to keep to USB first (e.g. with Apollo). The HDD is encrypted per console and can't be read on a PC, and putting the old HDD back later re-imports its users (finding 6).
 1. Download the whole `/dev_flash2/etc` folder and keep it as a backup.
 2. Patch the counter to 0:
    ```
@@ -46,6 +48,7 @@ The last remaining user can't be deleted, so the only way back to `00000001` is 
 6. Boot the Recovery Menu: from standby, hold power until the second beep and then the quick double beep. Choose **5. Restore PS3 System** (PS3™の初期化). Don't choose *Restore Default Settings*; it doesn't remove users.
 7. Finish the initial setup. The first user is `00000001`.
 8. Reinstall webMAN MOD (or your FTP plugin) from USB. It lived on the HDD that was just formatted.
+9. Reinstall Apollo and bring your saves back with a resign. See below.
 
 ## Procedure B: continue from N+1 without a Restore
 
@@ -55,6 +58,17 @@ Use this when you're keeping a low-numbered user (e.g. `00000001`) and want the 
 2. Download `xRegistry.sys` and run `info`. Only the users you want to keep should be listed.
 3. `set` the counter to the highest remaining ID, e.g. `1`. Upload the result to both locations and reboot.
 4. Create a user. With `00000001` left and the counter set to 1, it becomes `00000002`.
+
+## Saves after a reset
+
+A save is tied to the local user number, so after a reset your old saves may not be accepted until they are resigned.
+
+- A PS3 save's `PARAM.SFO` has a binary `PARAMS` field. It holds the local user ID twice (`user_id_1`, `user_id_2`), the console's PSID and the PSN account ID; the top-level `ACCOUNT_ID` field holds the account ID again. This layout is from Apollo's source, quoted in its [development thread](https://www.psx-place.com/threads/apollo-save-tool-development-thread.27964/page-2).
+- The user ID there is the `home/XXXXXXXX` number. A save made by user `00000004` still says 4 after you move it to the new user `00000001`.
+- In my case, saves copied back to the new user after the Restore were not accepted until I resigned them with **Apollo Save Tool**, which rewrites these fields to the current user's values. sandungas lists the same fields as the ones to change when moving saves between users or consoles ([PSX-Place](https://www.psx-place.com/threads/copy-saves-from-ofw-to-another-ofw-console.19309/)).
+- Whether a mismatch matters depends on the game. I didn't test which games check which field.
+
+Trophies are also tied to the user. They were not part of these tests.
 
 ## Tool
 
@@ -83,6 +97,7 @@ python xreg_usercounter.py saved  VALUE -o OUT       # 4-byte savedLastCreatedUs
 
 - psdevwiki: [XRegistry.sys](https://www.psdevwiki.com/ps3/XRegistry.sys) (file structure, settings list, NAND/NOR notes) and [Talk:VSH](https://www.psdevwiki.com/ps3/Talk:VSH) (`xsetting` / `xUser` interfaces)
 - PSX-Place: [Clean install from CFW](https://www.psx-place.com/threads/clean-install-from-cfw.22408/). sandungas on the counter surviving Restore; return42's report of it resetting.
+- Save data: [psdevwiki PS3 Savedata](https://www.psdevwiki.com/ps3/index.php?title=PS3_Savedata) and [PARAM.SFO](https://www.psdevwiki.com/ps3/PARAM.SFO); [Apollo Save Tool](https://github.com/bucanero/apollo-ps3)
 - Registry parsers: [ManaGunZ `xreg.c`](https://github.com/Zarh/ManaGunZ/blob/master/MGZ/source/xreg.c), [IRISMAN `sysregistry.c`](https://github.com/Estwald/irismanager-4-x/blob/master/source/sysregistry.c)
 
 ---
@@ -98,5 +113,6 @@ PS3 本地用户文件夹 `dev_hdd0/home/XXXXXXXX` 的编号来自 xRegistry.sys
 - 新用户编号 = max(计数器, 现有最大用户编号) + 1。
 - `savedLastCreatedUserId` 负责在"PS3 初始化"时把计数器带过去。
 - 接回旧硬盘时，系统会把硬盘上已有的用户重新导入 registry。
+- 存档的 PARAM.SFO（PARAMS 字段）里记录着本地用户编号，重置后存档要用 Apollo 重签名到新用户才会被识别。所以重置前要先把存档导出到 U 盘。
 
 操作方法见上方的 Procedure A（回到 00000001，需要初始化）和 Procedure B（不初始化，从 N+1 继续）。
