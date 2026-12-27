@@ -4,7 +4,7 @@ Every local user on a PS3 gets a folder `/dev_hdd0/home/XXXXXXXX`. The number co
 
 This repo documents how the counter actually works and how to reset it. It also includes a small tool that patches the counter and fixes the checksum.
 
-**Tested on:** two NAND consoles, both over webMAN MOD FTP. The first is a CECHA00 on Evilnat 4.93 with Cobra 8.5 (October 2026), where most of the experiments were done. The second is another NAND console (December 2026), where I repeated procedure A and then procedure B.
+**Tested on:** two NAND consoles with CECHA00 motherboards, both over webMAN MOD FTP. Most of the experiments were done on the first one, on Evilnat 4.93 with Cobra 8.5 (October 2026). The second one was on CFW 4.93, the latest version at the time (December 2026). There I repeated procedure A and then procedure B.
 
 > ⚠️ **You are editing the system registry on your console's internal flash.** The PS3 cannot boot without a valid registry. Back up `/dev_flash2/etc` first, keep the backup, and only continue if you can recover from a mistake. This was tested on only two consoles. Use at your own risk.
 
@@ -71,7 +71,7 @@ A save is tied to the local user number, so after a reset your old saves may not
 - In my case, saves copied back to the new user after the Restore were not accepted until I resigned them with **Apollo Save Tool**, which rewrites these fields to the current user's values. sandungas lists the same fields as the ones to change when moving saves between users or consoles ([PSX-Place](https://www.psx-place.com/threads/copy-saves-from-ofw-to-another-ofw-console.19309/)).
 - Whether a mismatch matters depends on the game. I didn't test which games check which field.
 
-If you copy saves over FTP into `home/XXXXXXXX/savedata/`, leave out `NP0APOLLO-OPTIONS`. It is Apollo's own settings save. According to the development thread, Apollo reads the current user's IDs from it, so an old copy could make it resign to the old user. I skipped it as a precaution and haven't tested what happens otherwise.
+If you copy saves over FTP into `home/XXXXXXXX/savedata/`, leave out `NP0APOLLO-OPTIONS`. It is Apollo's own settings save. According to the development thread, Apollo reads the current user's IDs from it, so an old copy could make it resign to the old user. This is a precaution; I haven't tested what happens if you do copy it.
 
 Trophies are also tied to the user. They were not part of these tests.
 
@@ -120,7 +120,7 @@ PS3 本地用户文件夹 `dev_hdd0/home/XXXXXXXX` 的编号来自 xRegistry.sys
 - `savedLastCreatedUserId` 负责在"PS3 初始化"时把计数器带过去。
 - 接回旧硬盘时，系统会把硬盘上已有的用户重新导入 registry。换上空硬盘则不会改动计数器。
 - 删除用户后的残留数据在表的结束标记之后，不影响使用。主文件和 `backup` 可能因此不完全一致。
-- 以上流程在两台 NAND 机上都成功过。
+- 以上流程在两台 CECHA00 主板的 NAND 机上都成功过。
 - 存档的 PARAM.SFO（PARAMS 字段）里记录着本地用户编号，重置后存档要用 Apollo 重签名到新用户才会被识别。所以重置前要先把存档导出到 U 盘。
 
 操作方法见上方的 Procedure A（回到 00000001，需要初始化）和 Procedure B（不初始化，从 N+1 继续）。

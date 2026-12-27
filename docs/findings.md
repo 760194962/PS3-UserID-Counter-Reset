@@ -1,6 +1,6 @@
 # Findings in detail
 
-Unless noted, observations come from one CECHA00 (NAND) on Evilnat 4.93 / Cobra 8.5, called **console 1** below. **Console 2** is another NAND console on which I repeated the procedure in December 2026. I pulled `/dev_flash2/etc` over FTP between each step and compared the dumps byte by byte. Offsets are from my file and **will differ on yours**. The tool finds entries by key name.
+Unless noted, observations come from one CECHA00 (NAND) on Evilnat 4.93 / Cobra 8.5, called **console 1** below. **Console 2** also has a CECHA00 motherboard (NAND) and was on CFW 4.93. I repeated the procedure on it in December 2026. I pulled `/dev_flash2/etc` over FTP between each step and compared the dumps byte by byte. Offsets are from my file and **will differ on yours**. The tool finds entries by key name.
 
 ## 1. Value entry layout
 
