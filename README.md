@@ -71,8 +71,6 @@ A save is tied to the local user number, so after a reset your old saves may not
 - In my case, saves copied back to the new user after the Restore were not accepted until I resigned them with **Apollo Save Tool**, which rewrites these fields to the current user's values. sandungas lists the same fields as the ones to change when moving saves between users or consoles ([PSX-Place](https://www.psx-place.com/threads/copy-saves-from-ofw-to-another-ofw-console.19309/)).
 - Whether a mismatch matters depends on the game. I didn't test which games check which field.
 
-If you copy saves over FTP into `home/XXXXXXXX/savedata/`, leave out `NP0APOLLO-OPTIONS`. It is Apollo's own settings save. According to the development thread, Apollo reads the current user's IDs from it, so an old copy could make it resign to the old user. This is a precaution; I haven't tested what happens if you do copy it.
-
 Trophies are also tied to the user. They were not part of these tests.
 
 ## Tool
