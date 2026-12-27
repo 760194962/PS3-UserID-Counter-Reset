@@ -4,9 +4,9 @@ Every local user on a PS3 gets a folder `/dev_hdd0/home/XXXXXXXX`. The number co
 
 This repo documents how the counter actually works and how to reset it. It also includes a small tool that patches the counter and fixes the checksum.
 
-**Tested on:** one CECHA00 (NAND), Evilnat 4.93 CFW with Cobra 8.5, webMAN MOD FTP. October 2026.
+**Tested on:** two NAND consoles, both over webMAN MOD FTP. The first is a CECHA00 on Evilnat 4.93 with Cobra 8.5 (October 2026), where most of the experiments were done. The second is another NAND console (December 2026), where I repeated procedure A and then procedure B.
 
-> ⚠️ **You are editing the system registry on your console's internal flash.** The PS3 cannot boot without a valid registry. Back up `/dev_flash2/etc` first, keep the backup, and only continue if you can recover from a mistake. This was tested on a single console. Use at your own risk.
+> ⚠️ **You are editing the system registry on your console's internal flash.** The PS3 cannot boot without a valid registry. Back up `/dev_flash2/etc` first, keep the backup, and only continue if you can recover from a mistake. This was tested on only two consoles. Use at your own risk.
 
 ## Key findings
 
@@ -16,10 +16,10 @@ This repo documents how the counter actually works and how to reset it. It also 
      `new_u2 = old_u2 XOR crc16_raw((old_bytes ⊕ new_bytes) + (old_tail ⊕ new_tail))`
    - The model matched all 7 entries the OS rewrote in the dumps I compared. Two of those were the OS's own counter writes, and they were predicted **before** they happened.
 2. **No other checksum covers the whole file.** When a user is created, only the new entries get appended and the counter entry gets rewritten in place.
-3. **Writing via FTP works.** You can upload directly to `/dev_flash2/etc/xRegistry.sys` and `/dev_flash2/etc/backup/xRegistry.sys`. Every time I pulled both copies after the OS had written the registry, they were byte-identical, so I patch both the same way. A patched file survives a reboot and the OS uses the patched value.
+3. **Writing via FTP works.** You can upload directly to `/dev_flash2/etc/xRegistry.sys` and `/dev_flash2/etc/backup/xRegistry.sys`. The two copies are usually byte-identical, but not always ([findings §3](docs/findings.md#3-no-file-level-integrity-check)). I always upload the same patched file to both. A patched file survives a reboot and the OS uses the patched value.
 4. **Next user ID = max(counter, highest registered user ID) + 1.** Lowering the counter does nothing while a higher-numbered user still exists.
 5. **`/dev_flash2/etc/savedLastCreatedUserId`** (4 bytes, big-endian) carries the counter across *Restore PS3 System*. It is not updated when a user is created.
-6. **Attaching an HDD that already has `home/XXXXXXXX` folders re-imports those users on boot** and raises the counter to the highest imported ID.
+6. **Attaching an HDD that already has `home/XXXXXXXX` folders re-imports those users on boot** and raises the counter to the highest imported ID. A blank HDD does not touch the counter, and the old users stay listed until you do the Restore.
 
 Details, raw observations and the evidence for each point: [docs/findings.md](docs/findings.md).
 
@@ -34,7 +34,7 @@ Details, raw observations and the evidence for each point: [docs/findings.md](do
 
 The last remaining user can't be deleted, so the only way back to `00000001` is a Restore. **The Restore formats the HDD.**
 
-0. Export every save you want to keep to USB first (e.g. with Apollo). The HDD is encrypted per console and can't be read on a PC, and putting the old HDD back later re-imports its users (finding 6).
+0. Export every save you want to keep to USB first (e.g. with Apollo). The HDD is encrypted per console and can't be read on a PC, and putting the old HDD back later re-imports its users (finding 6). With a spare HDD you can do the Restore on that one and keep the original untouched as a fallback.
 1. Download the whole `/dev_flash2/etc` folder and keep it as a backup.
 2. Patch the counter to 0:
    ```
@@ -44,20 +44,23 @@ The last remaining user can't be deleted, so the only way back to `00000001` is 
    ```
 3. Upload `patched/xRegistry.sys` to **both** `/dev_flash2/etc/xRegistry.sys` and `/dev_flash2/etc/backup/xRegistry.sys`. Upload `savedLastCreatedUserId` to `/dev_flash2/etc/`.
 4. Reboot right away. Don't change any settings or create users first.
-5. Download the files again and check them with `info`, or compare MD5 against what `set` printed.
+5. Download the files again and check with `info` that the counter is still 0. The MD5 may differ from what `set` printed, because the OS can rewrite unrelated entries such as `autoPowerOff` during the reboot.
 6. Boot the Recovery Menu: from standby, hold power until the second beep and then the quick double beep. Choose **5. Restore PS3 System** (PS3™の初期化). Don't choose *Restore Default Settings*; it doesn't remove users.
 7. Finish the initial setup. The first user is `00000001`.
 8. Reinstall webMAN MOD (or your FTP plugin) from USB. It lived on the HDD that was just formatted.
 9. Reinstall Apollo and bring your saves back with a resign. See below.
 
+**If you want to go back to the original HDD afterwards**, don't create a second user yet. Swap the drive, delete the re-imported users in the XMB, then follow procedure B from step 2. This worked on both consoles.
+
 ## Procedure B: continue from N+1 without a Restore
 
 Use this when you're keeping a low-numbered user (e.g. `00000001`) and want the next one to be `00000002`.
 
-1. **Delete the higher-numbered users in the XMB.** Don't rename or delete their `home/` folders over FTP beforehand. See [findings §7](docs/findings.md#7-deleting-users) for what happened when I did.
+1. **Delete the higher-numbered users in the XMB.** Don't rely on deleting their `home/` folders over FTP; I haven't tested that on its own. See [findings §7](docs/findings.md#7-deleting-users).
 2. Download `xRegistry.sys` and run `info`. Only the users you want to keep should be listed.
-3. `set` the counter to the highest remaining ID, e.g. `1`. Upload the result to both locations and reboot.
-4. Create a user. With `00000001` left and the counter set to 1, it becomes `00000002`.
+3. Check that `/dev_hdd0/home` only has the folders of the users you keep, because leftover folders may be re-imported on the next boot.
+4. `set` the counter to the highest remaining ID, e.g. `1`. Upload the result to both locations and reboot.
+5. Create a user. With `00000001` left and the counter set to 1, it becomes `00000002`.
 
 ## Saves after a reset
 
@@ -67,6 +70,8 @@ A save is tied to the local user number, so after a reset your old saves may not
 - The user ID there is the `home/XXXXXXXX` number. A save made by user `00000004` still says 4 after you move it to the new user `00000001`.
 - In my case, saves copied back to the new user after the Restore were not accepted until I resigned them with **Apollo Save Tool**, which rewrites these fields to the current user's values. sandungas lists the same fields as the ones to change when moving saves between users or consoles ([PSX-Place](https://www.psx-place.com/threads/copy-saves-from-ofw-to-another-ofw-console.19309/)).
 - Whether a mismatch matters depends on the game. I didn't test which games check which field.
+
+If you copy saves over FTP into `home/XXXXXXXX/savedata/`, leave out `NP0APOLLO-OPTIONS`. It is Apollo's own settings save. According to the development thread, Apollo reads the current user's IDs from it, so an old copy could make it resign to the old user. I skipped it as a precaution and haven't tested what happens otherwise.
 
 Trophies are also tied to the user. They were not part of these tests.
 
@@ -81,6 +86,7 @@ python xreg_usercounter.py saved  VALUE -o OUT       # 4-byte savedLastCreatedUs
 
 - The tool finds entries by key name, not by fixed offset. In my file the counter entry sat at `0x11ACE` in one dump and `0x11B64` in another.
 - It never modifies the input file.
+- It only reads up to the first end marker of each table, so leftovers from deleted users are ignored.
 - `set` warns you if a higher-numbered user is still registered.
 
 **Never publish your `xRegistry.sys`.** Besides settings, it contains your PSN sign-in fields, Wi-Fi passphrase and HDD serial.
@@ -89,7 +95,7 @@ python xreg_usercounter.py saved  VALUE -o OUT       # 4-byte savedLastCreatedUs
 
 - Which byte range does the CRC cover, and with what init value? Only the linear part is pinned down, but that is enough to patch values.
 - What sets the tail byte? It changes on some rewrites even when the value doesn't.
-- When *Restore PS3 System* rebuilds the counter, does it read `savedLastCreatedUserId` or the old registry? I set both to 0, so this run can't tell. Also, after this Restore the file was gone, but the previous owner's restore had left one behind.
+- When *Restore PS3 System* rebuilds the counter, does it read `savedLastCreatedUserId` or the old registry? I set both to 0 on both consoles, so I can't tell. Also, the file was gone after each of my Restores, but both consoles had one left over from before.
 - Does the "next ID" rule look at registry entries or at `home/` folders on the HDD?
 - NOR consoles (registry in VFLASH on the HDD) haven't been tested.
 
@@ -112,7 +118,9 @@ PS3 本地用户文件夹 `dev_hdd0/home/XXXXXXXX` 的编号来自 xRegistry.sys
 - 用 FTP 可以直接写 `dev_flash2`，主文件和 `backup` 两份要一起改。
 - 新用户编号 = max(计数器, 现有最大用户编号) + 1。
 - `savedLastCreatedUserId` 负责在"PS3 初始化"时把计数器带过去。
-- 接回旧硬盘时，系统会把硬盘上已有的用户重新导入 registry。
+- 接回旧硬盘时，系统会把硬盘上已有的用户重新导入 registry。换上空硬盘则不会改动计数器。
+- 删除用户后的残留数据在表的结束标记之后，不影响使用。主文件和 `backup` 可能因此不完全一致。
+- 以上流程在两台 NAND 机上都成功过。
 - 存档的 PARAM.SFO（PARAMS 字段）里记录着本地用户编号，重置后存档要用 Apollo 重签名到新用户才会被识别。所以重置前要先把存档导出到 U 盘。
 
 操作方法见上方的 Procedure A（回到 00000001，需要初始化）和 Procedure B（不初始化，从 N+1 继续）。

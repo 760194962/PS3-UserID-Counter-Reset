@@ -61,15 +61,13 @@ def load(path):
 
 
 def parse_keys(d):
-    """Return {entry_offset: (key_type, name)}. Resyncs over deleted-entry garbage."""
+    """Return {entry_offset: (key_type, name)}, up to the first end marker.
+    Anything after it is leftover data from deleted users (docs/findings.md section 7)."""
     keys = {}
     n = KEY_TABLE
     while n < VALUE_TABLE - 5:
         if d[n:n + 5] == END:
-            n += 7
-            if d[n:n + 16] == b"\x00" * 16:
-                break
-            continue
+            break
         _id, klen, ktype = struct.unpack(">HHB", d[n:n + 5])
         name = d[n + 5:n + 5 + klen]
         if (0 < klen < 256 and ktype <= 3 and name[:1] == b"/"
@@ -82,13 +80,13 @@ def parse_keys(d):
 
 
 def parse_values(d, keys):
-    """Return list of dicts for value entries whose key_offset points at a known key."""
+    """Return list of dicts for value entries whose key_offset points at a known key,
+    up to the first end marker."""
     vals = []
     n = VALUE_TABLE
     while n < FILE_SIZE - 10:
         if d[n:n + 5] == END:
-            n += 7
-            continue
+            break
         if d[n:n + 9] == b"\x00" * 9:
             n += 1
             continue
