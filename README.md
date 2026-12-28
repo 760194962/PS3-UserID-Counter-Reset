@@ -34,7 +34,7 @@ Details, raw observations and the evidence for each point: [docs/findings.md](do
 
 The last remaining user can't be deleted, so the only way back to `00000001` is a Restore. **The Restore formats the HDD.**
 
-0. Export every save you want to keep to USB first (e.g. with Apollo). The HDD is encrypted per console and can't be read on a PC, and putting the old HDD back later re-imports its users (finding 6). With a spare HDD you can do the Restore on that one and keep the original untouched as a fallback.
+0. Export every save you want to keep to USB first (e.g. with Apollo). The HDD is encrypted per console, so a PC can only read it with that console's `eid_root_key`. Putting the old HDD back later re-imports its users (finding 6). With a spare HDD you can do the Restore on that one and keep the original untouched as a fallback.
 1. Download the whole `/dev_flash2/etc` folder and keep it as a backup.
 2. Patch the counter to 0:
    ```
